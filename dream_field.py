@@ -3,6 +3,7 @@ import math
 from pathlib import Path
 
 import torch
+from PIL import Image
 from torch import nn
 
 
@@ -89,12 +90,9 @@ class DreamNet(nn.Module):
         return self.net(coords)
 
 
-def write_ppm(path: Path, image: torch.Tensor) -> None:
+def write_png(path: Path, image: torch.Tensor) -> None:
     data = (image.clamp(0.0, 1.0) * 255).to(torch.uint8).cpu()
-    height, width, _ = data.shape
-    with path.open("wb") as handle:
-        handle.write(f"P6\n{width} {height}\n255\n".encode("ascii"))
-        handle.write(data.numpy().tobytes())
+    Image.fromarray(data.numpy()).save(path)
 
 
 def train(args: argparse.Namespace) -> None:
@@ -136,11 +134,11 @@ def train(args: argparse.Namespace) -> None:
 
     output_dir = Path("artifacts")
     output_dir.mkdir(exist_ok=True)
-    write_ppm(output_dir / "target.ppm", target)
-    write_ppm(output_dir / "prediction.ppm", final)
+    write_png(output_dir / "target.png", target)
+    write_png(output_dir / "prediction.png", final)
 
-    print(f"saved target to {(output_dir / 'target.ppm').resolve()}")
-    print(f"saved prediction to {(output_dir / 'prediction.ppm').resolve()}")
+    print(f"saved target to {(output_dir / 'target.png').resolve()}")
+    print(f"saved prediction to {(output_dir / 'prediction.png').resolve()}")
 
 
 def parse_args() -> argparse.Namespace:
