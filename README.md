@@ -1,29 +1,42 @@
-# Dream Field
+# Cosmic Forge
 
-一个用 PyTorch 做的微型创意项目。
+一个面向 RTX 4090 的 CUDA-first PyTorch 创意项目。
 
-它会训练一个坐标神经网络，让网络去“记住”一张由程序生成的梦境风景图：夜空、月亮、山脊、发光河流和薄雾。训练结束后会把结果导出到 `artifacts/` 目录里，包含：
+核心脚本是 [cosmic_forge.py](/home/u2023312335/project/learn/cosmic_forge.py)。它会在 GPU 上实时生成一批“星云夜空”图像，再训练一个 U-Net 去做去噪重建。整个流程默认打开了适合高端显卡的几项优化：
 
-- `target.png`：程序生成的目标图像
-- `prediction.png`：神经网络学习后的图像
+- `torch.compile`
+- `bfloat16 autocast`
+- `channels_last`
+- `AdamW(fused=True)`
+- `TF32`
+- `cudnn.benchmark`
+- 全程 GPU 上合成训练数据，避免 CPU 数据管线卡住 4090
 
-## 运行方式
+## 推荐运行
 
-在当前目录执行：
+先跑一个标准版：
 
 ```bash
-conda run -n pytorch python dream_field.py
+conda run -n pytorch python cosmic_forge.py
 ```
 
-如果想更快或更精细，可以调整参数：
+如果你想更猛一点，可以直接上 4090 压力档：
 
 ```bash
-conda run -n pytorch python dream_field.py --steps 1200 --size 192 --hidden 160
+conda run -n pytorch python cosmic_forge.py --steps 400 --batch-size 48 --image-size 320 --base-channels 80
 ```
 
-## 项目特点
+训练输出会保存在 `artifacts/cosmic_forge/`，其中：
 
-- 只依赖 PyTorch 和 Python 标准库
-- 不需要下载数据集
-- 每次运行都会在固定随机种子下稳定复现结果
-- 训练过程会输出 loss，并自动保存作品
+- `preview_step_XXXX.png`：阶段性结果
+- `final_triptych.png`：左边是带噪输入，中间是模型输出，右边是真值
+
+如果你想专门看吞吐，不想把 `torch.compile` 首次编译时间算进去，可以这样跑：
+
+```bash
+conda run -n pytorch python cosmic_forge.py --benchmark --warmup-steps 20 --steps 100
+```
+
+## 旧项目
+
+仓库里还保留了之前的轻量作品 [dream_field.py](/home/u2023312335/project/learn/dream_field.py)，它更适合快速体验；如果目标是把 4090 跑热，优先使用 `cosmic_forge.py`。
